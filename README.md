@@ -35,6 +35,13 @@ This replaces the seed samples with thousands of real passages and writes a
 run report to `data/index.json` (same `{skippedRecords, topics}` schema as
 your original index.json — skipped books land in `skippedRecords`).
 
+Got a book as a local text file (e.g. Gutenberg blocked you, or you have
+your own `.txt`)? Ingest it directly:
+
+```bash
+python3 scraper.py --file mybook.txt --title "Book Title" --author "Author"
+```
+
 ## Go live on Telegram
 
 1. Message **@BotFather** on Telegram → `/newbot` → copy the token.

@@ -10,6 +10,8 @@ Output:
 Usage:
   python scraper.py                # process all books in config/books.json
   python scraper.py --id 132       # process a single book
+  python scraper.py --file book.txt --title "Book" --author "Name"
+                                   # ingest a local text file instead of downloading
 """
 import json
 import re
@@ -120,6 +122,32 @@ def main() -> None:
     books = json.loads(CONFIG.read_text())["books"]
     if only_id:
         books = [b for b in books if b["gutenberg_id"] == only_id]
+
+    # Local-file ingestion: python scraper.py --file book.txt --title T --author A
+    if "--file" in sys.argv:
+        path = Path(sys.argv[sys.argv.index("--file") + 1])
+        title = sys.argv[sys.argv.index("--title") + 1] if "--title" in sys.argv else path.stem
+        author = sys.argv[sys.argv.index("--author") + 1] if "--author" in sys.argv else "Unknown"
+        DATA.mkdir(exist_ok=True)
+        text = strip_gutenberg_boilerplate(path.read_text(encoding="utf-8", errors="ignore"))
+        passages = []
+        for ch_title, ch_text in split_chapters(text):
+            for p in paragraphs(ch_text):
+                passages.append({"book": title, "author": author,
+                                 "chapter": ch_title, "text": p,
+                                 "score": round(lesson_score(p), 2)})
+        kb_path = DATA / "knowledge.json"
+        old = json.loads(kb_path.read_text()) if kb_path.exists() else []
+        merged = {}
+        for p in old + passages:
+            merged[p["book"] + p["text"][:80]] = p
+        kb_path.write_text(json.dumps(list(merged.values()), ensure_ascii=False, indent=1))
+        topics = sorted({p["book"] for p in merged.values()})
+        (DATA / "index.json").write_text(json.dumps(
+            {"skippedRecords": [], "topics": topics}, ensure_ascii=False, indent=1))
+        print(f"Ingested {len(passages)} passages from {title}. "
+              f"Knowledge base now {len(merged)} passages, {len(topics)} books.")
+        return
 
     DATA.mkdir(exist_ok=True)
     all_passages, skipped = [], []
