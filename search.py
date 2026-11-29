@@ -71,6 +71,5 @@ class Searcher:
 
 def format_hit(doc: dict, score: float) -> str:
     snippet = doc["text"][:600] + ("..." if len(doc["text"]) > 600 else "")
-    return (f"\U0001F4D6 *{doc['book']}* — {doc['author']}\n"
-            f"\U0001F4C4 {doc['chapter']}\n\n{snippet}\n"
-            f"\U0001F3AF relevance: {score}")
+    return (f"Source: *{doc['book']}* by {doc['author']}, {doc['chapter']}\n\n"
+            f"{snippet}")
