@@ -14,16 +14,46 @@ Telegram setup:
 """
 import json
 import os
+import random
 import sys
 from pathlib import Path
 
 from search import Searcher, load_kb, format_hit
 
 BOT_NAME = "BookKnowledgeBot"
+PLAYBOOK_PATH = Path(__file__).resolve().parent / "config" / "fiverr-playbook.json"
+
+
+def load_playbook() -> list[dict]:
+    return json.loads(PLAYBOOK_PATH.read_text())
+
+
+def gig_advice(topic: str | None) -> str:
+    """Return playbook tips for a topic, or a random tip when topic is None."""
+    playbook = load_playbook()
+    if topic:
+        wanted = topic.strip().lower()
+        sections = [s for s in playbook if s["topic"] == wanted]
+        if not sections:
+            topics = ", ".join(sorted(s["topic"] for s in playbook))
+            return (f"No playbook section for '{topic}'. "
+                    f"Available topics: {topics}")
+    else:
+        sections = [random.choice(playbook)]
+    lines = []
+    for s in sections:
+        lines.append(f"\U0001F3AF *{s['topic'].upper()}*")
+        lines.extend(f"\u2022 {t}" for t in s["tips"])
+        lines.append("")
+    return "\n".join(lines).strip()
 
 
 # ---------------------------------------------------------------- CLI mode
 def cli(query: str) -> None:
+    if query.strip().lower().startswith("gig"):
+        topic = query.strip().lower()[3:].strip() or None
+        print(gig_advice(topic))
+        return
     searcher = Searcher(load_kb())
     hits = searcher.search(query, top=5)
     if not hits:
@@ -59,9 +89,11 @@ def telegram() -> None:
             "Commands:\n"
             "/books — list books in my library\n"
             "/lesson — a random top lesson\n"
-            "/search <query> — search the library\n\n"
+            "/search <query> — search the library\n"
+            "/gig [topic] — Fiverr psychology playbook (title, description, "
+            "pricing, response, negotiation, upsell, reviews, positioning)\n\n"
             "Or just type any question, e.g.:\n"
-            "\"How do I deal with fear?\"")
+            "\"How do I win clients with words?\"")
 
     async def books_cmd(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text(
@@ -69,7 +101,6 @@ def telegram() -> None:
 
     async def lesson(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
         best = sorted(searcher.docs, key=lambda d: -d.get("score", 0))[:10]
-        import random
         doc = random.choice(best)
         await update.message.reply_text(format_hit(doc, doc.get("score", 0)),
                                         parse_mode=ParseMode.MARKDOWN)
@@ -80,6 +111,11 @@ def telegram() -> None:
             await update.message.reply_text("Usage: /search your question here")
             return
         await answer(update, query)
+
+    async def gig_cmd(update: Update, ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        topic = " ".join(ctx.args) if ctx.args else None
+        await update.message.reply_text(gig_advice(topic),
+                                        parse_mode=ParseMode.MARKDOWN)
 
     async def answer(update: Update, query: str) -> None:
         hits = searcher.search(query, top=2)
@@ -101,6 +137,7 @@ def telegram() -> None:
     app.add_handler(CommandHandler("books", books_cmd))
     app.add_handler(CommandHandler("lesson", lesson))
     app.add_handler(CommandHandler("search", search_cmd))
+    app.add_handler(CommandHandler("gig", gig_cmd))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, free_text))
 
     print(f"{BOT_NAME} running. Press Ctrl+C to stop.")
