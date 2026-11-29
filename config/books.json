@@ -1,0 +1,9 @@
+{
+  "books": [
+    {"gutenberg_id": 2680, "title": "Meditations", "author": "Marcus Aurelius"},
+    {"gutenberg_id": 132,  "title": "The Art of War", "author": "Sun Tzu"},
+    {"gutenberg_id": 1232, "title": "The Prince", "author": "Niccolò Machiavelli"},
+    {"gutenberg_id": 4507, "title": "As a Man Thinketh", "author": "James Allen"},
+    {"gutenberg_id": 148,  "title": "The Autobiography of Benjamin Franklin", "author": "Benjamin Franklin"}
+  ]
+}
